@@ -1,0 +1,9 @@
+# Packaged skill bundles (zip archives built from the source dirs)
+*.skill
+
+# Audit script dependency, installed per working directory
+node_modules/
+package-lock.json
+
+.DS_Store
+__pycache__/
