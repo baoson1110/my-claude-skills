@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giới hạn lượng rủi ro</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<style>
+:root{
+  --bg:#fbfaf7; --fg:#1d1d1f; --muted:#6b6b70; --line:#e2e0da; --card:#ffffff;
+  --accent:#2f5fd0; --risk:#c8412f; --ok:#2e8b57; --grey:#9a9aa0;
+  --deep:#6a4bc4; --deep-bg:#f4f0fd; --apply:#b7791f; --apply-bg:#fdf6e9;
+  --predict:#2f5fd0; --predict-bg:#eef3fd;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16161a; --fg:#e9e9ec; --muted:#a0a0a8; --line:#2e2e35; --card:#1e1e24;
+    --accent:#7aa2ff; --risk:#ff7a66; --ok:#5fcf8f; --grey:#77777f;
+    --deep:#b69cff; --deep-bg:#221d33; --apply:#f0b45a; --apply-bg:#2b2416;
+    --predict:#7aa2ff; --predict-bg:#1b2235;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16161a; --fg:#e9e9ec; --muted:#a0a0a8; --line:#2e2e35; --card:#1e1e24;
+  --accent:#7aa2ff; --risk:#ff7a66; --ok:#5fcf8f; --grey:#77777f;
+  --deep:#b69cff; --deep-bg:#221d33; --apply:#f0b45a; --apply-bg:#2b2416;
+  --predict:#7aa2ff; --predict-bg:#1b2235;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:1.9rem;line-height:1.25;margin:.2em 0}
+h2{font-size:1.4rem;margin:2.4em 0 .2em;padding-top:.6em;border-top:1px solid var(--line)}
+h3{font-size:1.08rem;margin:1.6em 0 .4em}
+.sec{color:var(--muted);font-size:.85rem;font-weight:500;letter-spacing:.02em}
+.q{color:var(--muted);font-style:italic;margin:.2em 0 1em}
+p{margin:.7em 0}
+.sub{color:var(--muted);margin:0}
+a{color:var(--accent)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.88rem;color:var(--muted);margin:16px 0}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.lg-book::before{background:var(--line)}
+.lg-deep::before{background:var(--deep)}
+.lg-apply::before{background:var(--apply)}
+details.sum{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:16px 0}
+details.sum summary{cursor:pointer;font-weight:600}
+details.sum summary small{font-weight:400;color:var(--muted)}
+ul,ol{padding-left:1.3em}
+li{margin:.3em 0}
+.term{border-bottom:1px dotted var(--muted);cursor:help;position:relative}
+.term:hover::after,.term:focus::after{content:attr(data-tip);position:absolute;left:0;top:1.6em;z-index:5;width:max-content;max-width:280px;
+  background:var(--fg);color:var(--bg);font-size:.82rem;line-height:1.45;padding:8px 10px;border-radius:6px;font-weight:400;font-style:normal}
+.predict{background:var(--predict-bg);border-left:4px solid var(--predict);border-radius:6px;padding:14px 16px;margin:18px 0}
+.predict .lbl{font-size:.8rem;font-weight:700;color:var(--predict);text-transform:uppercase;letter-spacing:.05em}
+.predict button{display:block;width:100%;text-align:left;margin:6px 0;padding:8px 12px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;font:inherit;font-size:.95rem;cursor:pointer}
+.predict button.chosen{border-color:var(--predict);box-shadow:0 0 0 1px var(--predict)}
+.predict .fb{font-size:.9rem;color:var(--muted);margin-top:8px;min-height:1.2em}
+.back{border-left:3px solid var(--predict);padding-left:12px;color:var(--fg)}
+.supp{border-radius:8px;padding:14px 16px 6px;margin:22px 0;border-left:4px solid}
+.supp.deep{background:var(--deep-bg);border-color:var(--deep)}
+.supp.apply{background:var(--apply-bg);border-color:var(--apply)}
+.supp .hd{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.supp .tag{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.supp.deep .tag{color:var(--deep)} .supp.apply .tag{color:var(--apply)}
+.supp .kind{font-size:.75rem;border:1px solid currentColor;border-radius:99px;padding:0 8px;color:var(--muted)}
+.supp .why{font-size:.86rem;color:var(--muted);margin:.3em 0 .6em}
+.supp .ref{font-size:.82rem;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:.92rem;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+th{font-weight:600}
+.widget{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:14px 0}
+.widget svg{width:100%;height:auto;display:block}
+.ctrl{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:.88rem;margin-top:10px}
+.ctrl input[type=range]{width:100%}
+.ctrl output{font-variant-numeric:tabular-nums;min-width:4em;text-align:right}
+.read{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.read div{flex:1 1 150px;background:var(--bg);border-radius:6px;padding:6px 10px;font-size:.82rem;color:var(--muted)}
+.read .rd-supp{background:var(--deep-bg);color:var(--deep)}
+.read b{display:block;font-size:1.1rem;color:var(--fg);font-variant-numeric:tabular-nums}
+.cap{font-size:.86rem;color:var(--muted);margin:8px 2px 0}
+.btn{font:inherit;font-size:.85rem;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);cursor:pointer}
+.toggle{font-size:.88rem;margin-top:8px;display:flex;gap:8px;align-items:center}
+svg text{fill:var(--muted);font-size:11px;font-family:inherit}
+.notes{font-size:.88rem;color:var(--muted)}
+.katex{font-size:1.05em}
+.mathblock{overflow-x:auto;margin:10px 0}
+@media (max-width:520px){body{font-size:16px}h1{font-size:1.55rem}}
+
+/* ===================== v5.2 house theme (restored from v4.3) =====================
+   Fonts: Fraunces (headings) · Source Serif 4 (body) · Inter (labels, figures).
+   Supplements: Áp dụng = green outline on white (v4.3 key-terms look);
+                Đào sâu = slate tinted panel (v4.3 "What to keep" shape, slate hue).
+   Aliases keep the v5 variable names used by widget code. */
+:root{--c-grey:#9e9e9e;--c-blue:#1e88e5;--c-red:#e53935;--c-amber:#ffb300;--c-green:#43a047;--c-purple:#8e24aa;--c-slate:#475569;
+  --ink:#0f172a;--ink-soft:#526077;--bg:#ffffff;--bg-alt:#f4f6f9;--line:#e2e8f0;--accent-ink:#1565c0;
+  --serif:"Source Serif 4",Charter,"Iowan Old Style",Georgia,serif;--display:Fraunces,"Iowan Old Style",Georgia,serif;
+  --sans:Inter,"Avenir Next","Segoe UI",system-ui,sans-serif;
+  --fg:var(--ink);--muted:var(--ink-soft);--card:var(--bg);--accent:var(--c-blue);--risk:var(--c-red);--ok:var(--c-green);--grey:var(--c-grey);
+  --deep:var(--c-slate);--deep-bg:#f1f5f9;--apply:var(--c-green);--apply-bg:var(--bg);--predict:var(--c-blue);--predict-bg:#eef4fd}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#e5e7eb;--ink-soft:#9aa6b8;--bg:#0b0f17;--bg-alt:#121926;
+  --line:#243042;--c-blue:#64b5f6;--c-red:#ef5350;--c-amber:#ffca28;--c-green:#66bb6a;--c-purple:#ba68c8;--c-slate:#94a3b8;--accent-ink:#90caf9;
+  --deep-bg:#161e2b;--predict-bg:#13203a}}
+:root[data-theme="dark"]{--ink:#e5e7eb;--ink-soft:#9aa6b8;--bg:#0b0f17;--bg-alt:#121926;--line:#243042;--c-blue:#64b5f6;--c-red:#ef5350;
+  --c-amber:#ffca28;--c-green:#66bb6a;--c-purple:#ba68c8;--c-slate:#94a3b8;--accent-ink:#90caf9;--deep-bg:#161e2b;--predict-bg:#13203a}
+body{background:var(--bg);color:var(--ink);font-family:var(--serif);font-size:17.5px;line-height:1.66;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3{font-family:var(--display);font-weight:650;line-height:1.2;letter-spacing:-.01em}
+h1{font-size:clamp(2.2rem,6vw,3.2rem)}
+h2{font-size:1.6rem}
+a{color:var(--accent-ink);text-decoration-thickness:1px;text-underline-offset:2px}
+.sec,.cap,p.cap,.legend,.predict .lbl,.predict button,.predict .fb,.read,.ctrl,.toggle,.supp .hd,.supp .why,.supp .ref,details.sum summary,.notes,table,th,td,.term:hover::after{font-family:var(--sans)}
+svg text{font-family:var(--sans)}
+.sub,.hero .sub{font-family:var(--display);font-style:italic;color:var(--ink-soft)}
+/* supplements */
+.supp{border-radius:8px;padding:14px 18px 6px;margin:24px 0;border-left-width:1px}
+.supp.apply{background:var(--apply-bg);border:1.5px solid color-mix(in srgb,var(--c-green) 70%,transparent)}
+.supp.deep{background:var(--deep-bg);border:1px solid color-mix(in srgb,var(--c-slate) 40%,transparent)}
+.supp .tag{font-size:11.5px;letter-spacing:.12em}
+.supp.apply .tag{color:var(--c-green)} .supp.deep .tag{color:var(--c-slate)}
+.supp .kind{font-size:11px}
+.read .rd-supp{background:color-mix(in srgb,var(--c-slate) 12%,transparent);color:var(--c-slate)}
+.legend .lg-deep::before{background:var(--c-slate)} .legend .lg-apply::before{background:transparent;border:1.5px solid var(--c-green)}
+/* predict */
+.predict{background:var(--predict-bg);border-left:4px solid var(--c-blue)}
+/* overview + recap maps: wide canvas that scrolls on narrow screens */
+#overview .mapwrap,#recap .mapwrap{overflow-x:auto}
+#overview .mapwrap svg,#recap .mapwrap svg{min-width:900px}
+
+</style>
+</head>
+<body>
+<main>
+
+<div class="hero">
+<p class="sec">Inside the Black Box · Chương 4 Risk Models · bản pilot v5</p>
+<h1>§4.1 Giới hạn lượng rủi ro</h1>
+<p class="sub">Limiting the Amount of Risk: mỗi lệnh nên lớn bao nhiêu, và đo "rủi ro" bằng gì?</p>
+
+<div class="legend">
+  <span class="lg-book">Không nhãn: nội dung của sách, viết lại cho dễ hiểu</span>
+  <span class="lg-deep">Đào sâu · ngoài sách</span>
+  <span class="lg-apply">Áp dụng khi build system · ngoài sách</span>
+</div>
+</div>
+
+<section class="part" id="part1">
+<details class="sum">
+  <summary>Tóm tắt nhanh <small>(mở ra sẽ thấy đáp án các câu đoán trong bài)</small></summary>
+  <ul>
+    <li>Chuyện "chắc thắng" hiếm khi có thật. Mỗi lệnh chỉ nên lớn đến mức mà cơ hội (alpha) và rủi ro cùng cho phép.</li>
+    <li><b>Hard limit</b> đơn giản nhưng ranh giới tùy tiện. <b>Penalty</b> cho phép vượt, nhưng vượt càng xa càng đắt. Mức giới hạn là tham số quant tự đặt.</li>
+    <li><b>Volatility</b> nhìn một mã theo thời gian: cao hơn là rủi ro hơn. <b>Dispersion</b> nhìn nhiều mã cùng lúc: chúng càng đi khác nhau thì thị trường càng ít rủi ro.</li>
+    <li>Nên giới hạn những gì alpha model không dự báo. Leverage có ba luật: theo cơ hội, giữ rủi ro cố định (VaR, phổ biến nhất nhưng tác giả không tin), và theo xác suất thắng (đúng lý thuyết hơn nhưng khó làm).</li>
+  </ul>
+</details>
+
+<p>Xuyên suốt phần này, hãy hình dung bạn là <b>một người đặt cược có kỷ luật</b>. Bạn có một lợi thế nhỏ, chơi rất nhiều ván, và mục tiêu số một là không bao giờ bị loại khỏi cuộc chơi.</p>
+</section>
+
+<!-- ============ UNIT 0 ============ -->
+<section class="unit" id="u0">
+<h2><span class="sec">§4.1</span><br>Vì sao phải giới hạn kích thước lệnh?</h2>
+
+<div class="predict" id="p1">
+  <div class="lbl">Đoán trước khi đọc</div>
+  <p>Bạn chơi tung đồng xu 300 ván. Bạn biết đồng xu ra mặt có lợi cho bạn <b>60%</b> số lần. Thắng thì được thêm đúng số tiền cược, thua thì mất số tiền cược. Mỗi ván bạn đặt cùng một tỷ lệ trên số vốn đang có. Tỷ lệ nào giúp bạn giàu nhất sau 300 ván?</p>
+  <button data-v="100">100%: lợi thế đang nằm trong tay mình</button>
+  <button data-v="50">50%</button>
+  <button data-v="20">20%</button>
+  <button data-v="5">5%: càng ít càng an toàn</button>
+  <div class="fb"></div>
+</div>
+
+<p id="u0-1">Trước hết, cần biết tác giả dùng chữ "rủi ro" theo nghĩa hẹp. Ở phần mở đầu chương, <span class="term" tabindex="0" data-tip="Mô hình dự báo, phần của hệ thống quyết định nên mua gì, bán gì (Chương 3).">alpha</span> là thứ quant chủ động đặt cược và kỳ vọng kiếm tiền từ nó. Rủi ro là những <span class="term" tabindex="0" data-tip="Mức độ danh mục bị ảnh hưởng khi một yếu tố nào đó (thị trường, ngành, lãi suất…) biến động.">exposure</span> đi kèm mà alpha model không hề dự báo. Chúng không đem lại lợi nhuận về dài hạn, nhưng vẫn làm kết quả lên xuống hằng ngày.</p>
+
+<p id="u0-2">Ví dụ: một chiến lược value mua cổ phiếu rẻ, bán khống cổ phiếu đắt. Cổ phiếu cùng ngành hay rẻ cùng lúc, nên danh mục dễ vô tình nghiêng hẳn về một ngành. Quant không dự báo gì về ngành đó, nên khoản nghiêng này là rủi ro.</p>
+
+<p id="u0-3">Với mỗi exposure, risk model chỉ có ba lựa chọn: <b>chấp nhận</b>, <b>giới hạn kích thước</b>, hoặc <b>loại bỏ hẳn</b>. §4.1 nói về lựa chọn thứ hai.</p>
+
+<p id="u0-4">Tại sao phải giới hạn? Giả sử bạn có một ý tưởng trông như chắc thắng. Cám dỗ là dồn hết vốn vào. Tác giả nói việc này gần như luôn là sai lầm. Lý do rất đơn giản: trong thực tế, chuyện chắc thắng hiếm khi có thật. Ai cứ "all in" thì sớm muộn cũng gặp một lần thua, và một lần là đủ phá sản.</p>
+
+<div class="supp deep" id="s1">
+  <div class="hd"><span class="tag">Đào sâu · ngoài sách</span><span class="kind">toán, tự kiểm được</span></div>
+  <p class="why">Kết quả câu đoán đồng xu. Vì sao lại ra như vậy được giải thích ở <a href="#kelly">lab Kelly cuối §4.1.3</a>.</p>
+  <table>
+    <tr><th>Mỗi ván đặt</th><th>Người chơi ở giữa có bao nhiêu sau 300 ván (vốn ban đầu = 1)</th></tr>
+    <tr><td>100%</td><td>0. Chỉ cần thua một ván là hết, mà xác suất thắng liền 300 ván gần như bằng 0.</td></tr>
+    <tr><td>50%</td><td>khoảng 0,00004: gần như mất trắng, dù mỗi ván bạn đều có lợi thế.</td></tr>
+    <tr><td><b>20%</b></td><td><b>khoảng 420 lần</b></td></tr>
+    <tr><td>5%</td><td>khoảng 14 lần: an toàn, nhưng bỏ phí phần lớn lợi thế.</td></tr>
+  </table>
+  <p>Có lợi thế chưa đủ. Đặt quá tay thì lợi thế vẫn đưa bạn về 0. Đó chính là lý do phải giới hạn kích thước.</p>
+</div>
+
+<p id="u0-5">Vậy nên đặt bao nhiêu? Câu trả lời của sách: vừa đủ với mức mà cơ hội (alpha) và rủi ro cùng cho phép. Nhiều risk model làm việc này theo cách khá đơn giản. Chúng khác nhau ở ba câu hỏi, cũng là ba phần tiếp theo:</p>
+
+<div class="widget" id="map">
+  <svg viewBox="0 0 640 306" role="img" aria-label="Bản đồ §4.1: ba câu hỏi và các lựa chọn của từng câu"></svg>
+  <p class="cap">Mỗi cột là một phần của §4.1; bấm vào tiêu đề để nhảy tới.</p>
+</div>
+</section>
+
+<!-- ============ UNIT 1 ============ -->
+<section class="unit" id="u1">
+<h2><span class="sec">§4.1.1 Limiting by Constraint or Penalty</span><br>Vượt giới hạn một chút thì có sao không?</h2>
+
+<p id="u1-1">Có hai cách chặn kích thước một vị thế.</p>
+
+<p id="u1-2"><b>Hard constraint</b> (giới hạn cứng) vạch một đường không được vượt. Ví dụ: không vị thế nào được lớn hơn 3% danh mục, dù tín hiệu mạnh đến đâu. Giống như bàn cược có ghi mức cược tối đa.</p>
+
+<p id="u1-3">Vấn đề là đường vạch này khá tùy tiện. Vị thế 3,00% thì được, 3,01% thì không. Nhưng 3,01% có thật sự tệ hơn nhiều không? Gần như chắc chắn là không.</p>
+
+<p id="u1-4"><b>Penalty function</b> (hàm phạt) xử lý chỗ đó. Vị thế được phép vượt mức 3%, nhưng phải có lý do xứng đáng: alpha model phải kỳ vọng lợi nhuận lớn hơn <i>đáng kể</i> so với mức chỉ cần để chạm 3%. Càng vượt xa, càng khó vượt thêm. Vì vậy một vị thế 3,01% sẽ dễ xuất hiện hơn nhiều so với một vị thế 6%.</p>
+
+<p id="u1-5">Tác giả gọi đây là <b>đặt luật cho các ngoại lệ</b>. Có những cơ hội đủ tốt để được phá lệ, nhưng phá lệ phải có điều kiện.</p>
+
+<div class="widget" id="w1">
+  <svg viewBox="0 0 640 300" role="img" aria-label="Size vị thế theo độ mạnh tín hiệu, hard limit so với penalty"></svg>
+  <div class="ctrl">
+    <label for="w1a">Độ mạnh tín hiệu α</label><input id="w1a" type="range" min="0" max="10" step="0.05" value="5"><output id="w1ao"></output>
+    <label for="w1l1">Bậc thềm λ₁</label><input id="w1l1" type="range" min="0" max="3" step="0.1" value="1"><output id="w1l1o"></output>
+    <label for="w1l2">Độ dốc λ₂</label><input id="w1l2" type="range" min="0" max="2" step="0.05" value="0.5"><output id="w1l2o"></output>
+  </div>
+  <div class="read">
+    <div>Hard limit cho size<b id="w1h"></b></div>
+    <div>Penalty cho size<b id="w1p"></b></div>
+    <div>α cần để đạt 3,01%<b id="w1n1"></b></div>
+    <div>α cần để đạt 6%<b id="w1n2"></b></div>
+  </div>
+  <p class="cap">Kéo thanh tín hiệu và so hai đường. Nhìn đoạn nằm ngang ngay sau mốc 3%, rồi độ dốc sau đó (λ giải thích ở khối Đào sâu).</p>
+</div>
+
+<p id="u1-6">Mức giới hạn lấy từ đâu? Như hầu hết mọi thứ trong quant, có hai nguồn:</p>
+<ul>
+  <li><b>Từ lý thuyết và kinh nghiệm.</b> Chọn một con số hợp lý, chạy <span class="term" tabindex="0" data-tip="Chạy thử chiến lược trên dữ liệu lịch sử để xem nó sẽ hoạt động ra sao.">backtest</span>, rồi chỉnh. Ví dụ: nhà nghiên cứu bắt đầu với 5% vì kinh nghiệm thấy hợp lý. Backtest cho thấy 3% cân bằng tốt hơn giữa hai việc: đặt lớn khi có cơ hội tốt, và nhớ rằng lệnh nào cũng có thể sai.</li>
+  <li><b>Từ dữ liệu.</b> Thử nhiều mức giới hạn khác nhau, có khi dùng machine learning để thử nhiều tổ hợp, rồi để dữ liệu lịch sử chọn.</li>
+</ul>
+<p id="u1-7">Dù đi đường nào, mức giới hạn và độ gắt của penalty vẫn là tham số quant phải tự đặt.</p>
+
+<div class="supp deep" id="s2">
+  <div class="hd"><span class="tag">Đào sâu · ngoài sách</span><span class="kind">toán, tự kiểm được</span></div>
+  <p class="why">Vì sao đào sâu: sách không nói hàm phạt có hình dạng ra sao. Khi build, bạn phải tự chọn, và hình dạng đó quyết định 3,01% "rẻ" hay "đắt".</p>
+  <p>Trong <span class="term" tabindex="0" data-tip="Thuật toán tìm danh mục tốt nhất theo một hàm mục tiêu và các ràng buộc (Chương 6).">optimizer</span>, penalty là một số hạng trừ vào hàm mục tiêu. Một dạng hay gặp ghép hai phần lại, với \(w\) là size, \(L\) là mức giới hạn và \(x^+ = \max(x,0)\):</p>
+  <div class="math mathblock" data-fallback="max over w: αw − (c/2)w² − λ₁(w−L)⁺ − λ₂((w−L)⁺)²">\[\max_w\; \alpha w - \tfrac{c}{2}w^2 - \lambda_1 (w-L)^+ - \lambda_2 \big((w-L)^+\big)^2\]</div>
+  <ul>
+    <li>\(\tfrac{c}{2}w^2\) là chi phí rủi ro thông thường. Không có penalty thì size tối ưu là \(w=\alpha/c\). Widget dùng \(c=1\), nên α = 3 là vừa chạm 3%.</li>
+    <li>\(\lambda_1\) là phần tuyến tính. Nó tạo một <b>bậc thềm</b> ngay tại \(L\): muốn nhích qua \(L\), α phải tăng thêm \(\lambda_1\). Đây là ý "lớn hơn đáng kể" của sách.</li>
+    <li>\(\lambda_2\) là phần bậc hai. Nó làm mỗi bước tiếp theo đắt hơn bước trước. Đây là ý "càng xa càng khó".</li>
+  </ul>
+  <p>Lấy đạo hàm bằng 0. Khi α đủ lớn để vượt \(L\):</p>
+  <div class="math mathblock" data-fallback="w* = L + (α − cL − λ₁) / (c + 2λ₂)">\[w^* = L + \frac{\alpha - cL - \lambda_1}{c + 2\lambda_2}\]</div>
+  <p>Thử trong widget: kéo \(\lambda_1\) về 0 thì bậc thềm biến mất và 3,01% gần như miễn phí. Kéo \(\lambda_2\) lên cao thì đường penalty gần như nằm ngang, giống hard limit.</p>
+</div>
+
+<div class="supp apply" id="s3">
+  <div class="hd"><span class="tag">Áp dụng khi build system · ngoài sách</span><span class="kind">ý kiến thực hành</span></div>
+  <p class="why">Vì sao: bạn sẽ phải chọn giữa hai loại này cho từng giới hạn trong hệ thống.</p>
+  <ul>
+    <li><b>Hard limit cho thứ không được vượt dù một lần:</b> leverage tối đa broker cho phép, quy định pháp lý, khối lượng tối đa so với thanh khoản (% <span class="term" tabindex="0" data-tip="Average Daily Volume: khối lượng giao dịch trung bình mỗi ngày.">ADV</span>).</li>
+    <li><b>Penalty cho thứ là "ưu tiên" hơn là "cấm":</b> độ tập trung vị thế, mức nghiêng ngành.</li>
+    <li><b>Thường dùng cả hai:</b> penalty bên trong optimizer để định hình danh mục, và một hard limit bên ngoài làm lưới an toàn khi optimizer cho ra kết quả lạ.</li>
+    <li><b>Để dữ liệu chọn mức giới hạn thì coi chừng overfit.</b> Chọn vùng mà kết quả backtest vẫn ổn khi nhích tham số qua lại (một cao nguyên), đừng chọn một đỉnh nhọn.</li>
+  </ul>
+</div>
+</section>
+
+<!-- ============ UNIT 2 ============ -->
+<section class="unit" id="u2">
+<h2><span class="sec">§4.1.2 Measuring the Amount of Risk</span><br>Đo "lượng rủi ro" của thị trường bằng gì?</h2>
+
+<div class="predict" id="p2">
+  <div class="lbl">Đoán trước khi đọc</div>
+  <p>Danh mục của bạn có 12 cổ phiếu. <b>Hôm qua</b>, cả 12 con cùng giảm khoảng 2%. <b>Hôm nay</b>, chúng đi mỗi con một kiểu: con tăng mạnh, con giảm mạnh, con đứng yên. Chỉ xét chuyện các mã đi cùng nhau hay khác nhau, ngày nào thị trường rủi ro hơn cho danh mục?</p>
+  <button data-v="today">Hôm nay: giá nhảy lung tung hơn</button>
+  <button data-v="yday">Hôm qua: cả 12 con đi cùng một hướng</button>
+  <button data-v="same">Như nhau</button>
+  <div class="fb"></div>
+</div>
+
+<p id="u2-1">Muốn giới hạn rủi ro thì phải đo được nó. Sách nêu hai cách đo được chấp nhận rộng rãi. Chúng nhìn theo hai hướng khác nhau.</p>
+
+<p id="u2-2"><b>Cách 1: nhìn dọc theo thời gian.</b> Lấy lợi nhuận của một mã qua nhiều ngày, rồi tính <span class="term" tabindex="0" data-tip="Standard deviation: đo các giá trị tản ra xa trung bình bao nhiêu.">độ lệch chuẩn</span>. Con số này gọi là <b>volatility</b>. Giá càng nhảy mạnh thì volatility càng cao, và thị trường được coi là càng rủi ro.</p>
+
+<p id="u2-3">Volatility thật ra đo <i>độ bất định</i>, không phải rủi ro. Người ta coi hai thứ là một chủ yếu vì cách này dễ tính. Ngoài lý do đó, nó không có nhiều cơ sở.</p>
+
+<p id="u2-4"><b>Cách 2: nhìn ngang qua nhiều mã cùng một lúc.</b> Lấy lợi nhuận của tất cả các mã trong cùng một kỳ, xem chúng khác nhau bao nhiêu. Cách tính hay dùng là độ lệch chuẩn ngang (cross-sectional standard deviation). Khái niệm này gọi là <b>dispersion</b>.</p>
+
+<p id="u2-5">Chỗ dễ nhầm nằm ở đây: với dispersion, con số càng lớn thì thị trường càng <b>ít</b> rủi ro.</p>
+
+<p id="u2-6">Lý do: khi các mã đi rất khác nhau, danh mục của bạn thật sự gồm nhiều cược riêng biệt. Một cược thua, cược khác vẫn có thể thắng. Còn khi mọi mã đi cùng nhau, hãy nhìn trường hợp cực đoan: tương quan hoàn hảo. Lúc đó một cược thua là tất cả cùng thua. Bạn có 12 vị thế, nhưng thật ra chỉ có một cược. Giống như đặt cược ở 12 bàn khác nhau, so với đặt 12 lần vào cùng một ván.</p>
+
+<p id="u2-7">Dispersion cũng có thể đo bằng <span class="term" tabindex="0" data-tip="Correlation: mức hai chuỗi lợi nhuận đi cùng nhau, từ −1 đến 1.">correlation</span> hoặc <span class="term" tabindex="0" data-tip="Covariance: giống correlation nhưng chưa chia cho volatility của từng chuỗi.">covariance</span> giữa các mã. Cách đọc vẫn vậy: các mã càng đi giống nhau, thị trường càng rủi ro.</p>
+
+<p id="u2-8">Ngoài hai cách chính, còn nhiều cách khác ít dùng hơn, ví dụ: <span class="term" tabindex="0" data-tip="Chênh lệch lợi suất giữa trái phiếu doanh nghiệp và trái phiếu chính phủ; giãn ra khi thị trường lo sợ.">credit spread</span>, <span class="term" tabindex="0" data-tip="Credit Default Swap: hợp đồng bảo hiểm rủi ro vỡ nợ; phí càng cao, thị trường càng lo.">CDS</span>, hoặc <span class="term" tabindex="0" data-tip="Mức volatility suy ngược ra từ giá quyền chọn: kỳ vọng của thị trường về biến động sắp tới.">implied volatility</span>.</p>
+
+<div class="widget" id="w2">
+  <svg viewBox="0 0 640 230" role="img" aria-label="Lợi nhuận 12 cổ phiếu trong một ngày theo mức tương quan"></svg>
+  <div class="ctrl">
+    <label for="w2r">Mức đi cùng nhau ρ</label><input id="w2r" type="range" min="0" max="1" step="0.01" value="0.2"><output id="w2ro"></output>
+  </div>
+  <div class="toggle"><button class="btn" id="w2d">Đổi sang ngày khác</button></div>
+  <div class="read">
+    <div>Độ lệch chuẩn ngang (dispersion)<b id="w2cs"></b></div>
+    <div class="rd-supp">Số cược hiệu dụng trên 12 · ngoài sách<b id="w2n"></b></div>
+    <div class="rd-supp">Volatility danh mục chia đều · ngoài sách<b id="w2p"></b></div>
+  </div>
+  <p class="cap">Mỗi chấm là một cổ phiếu trong cùng một ngày; kéo ρ và nhìn các chấm co cụm lại. Hai ô tím được giải thích ở khối Đào sâu bên dưới.</p>
+</div>
+
+<p class="back">Quay lại câu hỏi đầu bài: theo thước đo dispersion, <b>hôm qua</b> rủi ro hơn. Cả 12 con cùng giảm nghĩa là chúng đang hành xử như một cược duy nhất. Hôm nay giá nhảy mạnh hơn, nhưng mỗi con một hướng, nên danh mục thật sự đang có nhiều cược.</p>
+
+<div class="supp deep" id="s4">
+  <div class="hd"><span class="tag">Đào sâu · ngoài sách</span><span class="kind">toán, tự kiểm được</span></div>
+  <p class="why">Vì sao đào sâu: dispersion quyết định danh mục của bạn thật sự có bao nhiêu cược. Hiểu sai thì bạn tưởng mình đã đa dạng hóa, trong khi không phải vậy.</p>
+  <p>Hai ô tím trong widget ở trên đến từ đây. Có một công thức cho thấy vì sao tương quan quan trọng đến vậy. Danh mục chia đều cho \(N\) mã, mỗi mã có volatility \(\sigma\), mọi cặp có tương quan \(\rho\):</p>
+  <div class="math mathblock" data-fallback="σp = σ·√(ρ + (1−ρ)/N)">\[\sigma_p = \sigma\sqrt{\rho + \frac{1-\rho}{N}}\]</div>
+  <p>Khi \(N\) rất lớn, phần \(\frac{1-\rho}{N}\) biến mất, chỉ còn \(\sigma\sqrt{\rho}\). Nghĩa là thêm bao nhiêu mã cũng không kéo rủi ro xuống dưới mức sàn \(\sigma\sqrt{\rho}\). Với \(\rho = 0{,}5\), mức sàn đó vào khoảng 71% volatility của một mã.</p>
+  <p>Từ đó suy ra <b>số cược hiệu dụng</b>:</p>
+  <div class="math mathblock" data-fallback="N_eff = N / (1 + (N−1)ρ)">\[N_{\text{eff}} = \frac{N}{1 + (N-1)\rho}\]</div>
+  <p>12 mã với \(\rho = 0{,}5\) chỉ tương đương khoảng 1,8 cược độc lập.</p>
+  <p><b>Một bẫy khi dùng ngoài thực tế.</b> Trong widget, volatility của từng mã được giữ cố định, nên độ lệch chuẩn ngang và correlation luôn đi ngược chiều nhau. Thị trường thật không như vậy. Lúc khủng hoảng, volatility của mọi mã thường cùng tăng. Độ lệch chuẩn ngang khi đó có thể tăng theo, dù correlation cũng tăng. Đọc riêng độ lệch chuẩn ngang, bạn có thể tưởng thị trường an toàn hơn đúng lúc nó nguy hiểm hơn. Nếu dùng nó làm tín hiệu, hãy chia cho mức volatility chung, hoặc theo dõi correlation song song.</p>
+</div>
+
+<div class="supp apply" id="s5">
+  <div class="hd"><span class="tag">Áp dụng khi build system · ngoài sách</span><span class="kind">ý kiến thực hành</span></div>
+  <p class="why">Vì sao: bạn phải chọn thước đo nào đưa vào risk model và vào việc chỉnh size.</p>
+  <ul>
+    <li><b>Ước tính volatility bằng <span class="term" tabindex="0" data-tip="Exponentially Weighted Moving Average: trung bình có trọng số, ngày càng gần càng nặng ký.">EWMA</span></b> thay vì trung bình đều, để phản ứng nhanh hơn khi thị trường đổi trạng thái. RiskMetrics dùng λ = 0,94 cho dữ liệu ngày.</li>
+    <li><b>Theo dõi correlation trung bình của universe</b> như một chỉ báo "đa dạng hóa còn hoạt động không". Khi nó tăng vọt, số cược thật của bạn đang co lại, dù số mã trong danh mục vẫn vậy.</li>
+    <li>Ở thị trường có nhiều nhà đầu tư dùng margin, call margin hàng loạt có thể khiến cả thị trường bán cùng lúc. Đó chính là kiểu ngày mà ρ tiến sát 1.</li>
+  </ul>
+  <p class="ref">Nguồn: RiskMetrics Technical Document (J.P. Morgan/Reuters, 1996).</p>
+</div>
+</section>
+
+<!-- ============ UNIT 3 ============ -->
+<section class="unit" id="u3">
+<h2><span class="sec">§4.1.3 Where Limits Can Be Applied</span><br>Giới hạn đặt lên cái gì, và leverage nên co giãn thế nào?</h2>
+
+<div class="predict" id="p3">
+  <div class="lbl">Đoán trước khi đọc</div>
+  <p>Một luật quản lý rủi ro rất phổ biến hứa giữ cho quỹ <b>luôn chịu cùng một mức rủi ro</b>: thị trường biến động mạnh thì giảm leverage, yên ả thì tăng. Theo tác giả, trên thực tế luật này thường khiến quỹ:</p>
+  <button data-v="a">Chịu đúng mức rủi ro như đã hứa</button>
+  <button data-v="b">Chịu quá ít rủi ro lúc bình thường, quá nhiều lúc hỗn loạn</button>
+  <button data-v="c">Chịu quá nhiều rủi ro lúc bình thường, quá ít lúc hỗn loạn</button>
+  <div class="fb"></div>
+</div>
+
+<p id="u3-1">Có bốn loại đối tượng để đặt giới hạn, từ nhỏ đến lớn:</p>
+<ul>
+  <li><b>Một vị thế đơn lẻ.</b></li>
+  <li><b>Một nhóm vị thế</b>, như một ngành hay một lớp tài sản.</li>
+  <li><b>Exposure với một loại rủi ro.</b> Trong cổ phiếu, ví dụ <span class="term" tabindex="0" data-tip="Net exposure: tổng vị thế long trừ tổng vị thế short, tính theo % vốn.">net exposure</span> với thị trường không quá ±5%, hoặc mức nghiêng về cổ phiếu vốn hóa lớn hay nhỏ.</li>
+  <li><b>Leverage của cả danh mục.</b></li>
+</ul>
+
+<p id="u3-2">Nên giới hạn cái nào? Quy tắc chung của sách: giới hạn những gì alpha model <b>không</b> dự báo. Một mô hình chỉ chọn cổ phiếu và không có ý kiến gì về thị trường chung vẫn có thể vô tình đặt cược lớn vào thị trường. Khi đó nên chặn cược đó lại, chẳng hạn bằng giới hạn ±5% net exposure.</p>
+
+<p id="u3-3">Lưu ý đây là quy tắc chung, không phải lý do duy nhất để đặt giới hạn. Giới hạn 3% ở §4.1.1 đặt lên chính những vị thế mà alpha model đang dự báo. Lý do ở đó khác: dự báo nào cũng có thể sai.</p>
+
+<h3>Ba luật cho leverage</h3>
+<p id="u3-4"><span class="term" tabindex="0" data-tip="Tổng giá trị vị thế chia cho vốn. Leverage 2 nghĩa là vị thế lớn gấp đôi vốn.">Leverage</span> là tổng số tiền bạn đang đặt trên tất cả các bàn, so với vốn bạn có. Sách nêu ba cách điều chỉnh nó:</p>
+<div class="widget" id="lev">
+  <svg viewBox="0 0 640 200" role="img" aria-label="Ba luật leverage: leverage theo tín hiệu mà mỗi luật đọc"></svg>
+  <p class="cap">Mỗi ô là một luật: trục ngang là thứ luật đó theo dõi, trục dọc là leverage nó cho phép. Dòng dưới cùng là đánh giá của tác giả.</p>
+</div>
+
+<p id="u3-5"><b>Luật 2</b> cần nói kỹ hơn. Nhiều quant muốn đem lại cho nhà đầu tư hoặc sếp một mức rủi ro ổn định. Họ dùng volatility và dispersion làm thước đo rủi ro thị trường, rồi chỉnh leverage để giữ mức rủi ro đó.</p>
+
+<p id="u3-6">Công cụ phổ biến nhất là <b>VaR (value at risk)</b>. Mô hình VaR lấy giá trị các exposure trong danh mục và mức volatility hiện tại, rồi ước tính danh mục có thể lãi hoặc lỗ bao nhiêu trong một khoảng tin cậy. Phần lớn mô hình VaR tính mức biến động một độ lệch chuẩn trong một ngày. Volatility tăng thì VaR tăng, và luật này cắt leverage.</p>
+
+<p id="u3-7">Tác giả không tin luật này, vì ba lý do:</p>
+<ol>
+  <li><b>Mục đích có vấn đề.</b> Cổ phiếu, trái phiếu, quỹ mở, private equity, kể cả rượu vang: không loại đầu tư nào hứa một mức volatility cố định. Vì sao quant lại phải làm vậy?</li>
+  <li><b>Phí một kỹ năng quý.</b> Nếu bạn thật sự giỏi dự báo volatility hay dispersion, có nhiều cách kiếm tiền tốt hơn từ dự báo đó, ví dụ trên thị trường quyền chọn. Dùng nó chỉ để chỉnh leverage là lãng phí.</li>
+  <li><b>Kết quả ngược với lời hứa.</b> Luật này thường khiến trader chịu quá ít rủi ro lúc thị trường bình thường, và quá nhiều rủi ro lúc thị trường hỗn loạn.</li>
+</ol>
+<p id="u3-8">Dù vậy, nó vẫn cực kỳ phổ biến. Chương 10 sẽ bàn kỹ các vấn đề của loại mô hình này.</p>
+
+<p class="back">Quay lại câu hỏi đầu bài: theo tác giả, đáp án là <b>quá ít lúc bình thường, quá nhiều lúc hỗn loạn</b>. Một luật sinh ra để giữ rủi ro ổn định lại sai đúng vào hai đầu. Khối Đào sâu bên dưới cho thấy một cơ chế có thể gây ra chuyện này.</p>
+
+<p id="u3-9"><b>Luật 3</b> tăng leverage khi chiến lược có cửa thắng cao, và giảm khi cửa thắng thấp. Cái khó là biết lúc nào mình đang có cửa. Một cách làm mà tác giả thấy hợp lý: cho leverage chạy theo độ mạnh và độ chắc chắn của dự báo từ alpha model.</p>
+
+<p id="u3-10">Ý tưởng này đã được công thức hóa thành <b>Kelly criterion</b>, từ bài báo của John L. Kelly Jr. năm 1956. Kelly tính nên đặt bao nhiêu cho mỗi cược trong một chuỗi cược, dựa trên lợi thế (<span class="term" tabindex="0" data-tip="Edge: lợi thế của người cược, gồm xác suất thắng và mức được trả khi thắng.">edge</span>) của người cược. Edge gồm hai phần: xác suất thắng, và thắng thì được bao nhiêu. Theo sách, Kelly tối đa hóa mức tăng kỳ vọng vào cuối chuỗi cược. Edward Thorp được xem là người đầu tiên áp dụng Kelly vào giao dịch.</p>
+
+<p id="u3-11">Giới phê bình chỉ ra một giả định yếu: Kelly coi các cược độc lập với nhau. Điều này đúng với nhiều trò cờ bạc. Nhưng lợi nhuận đầu tư thường đi thành chuỗi (<b>streaky</b>): thắng hay đi liền với thắng, thua đi liền với thua. Vì vậy nhiều người tin vào Kelly vẫn chỉ đặt một phần mức Kelly gợi ý, ví dụ "half Kelly".</p>
+
+<div class="supp deep" id="s6">
+  <div class="hd"><span class="tag">Đào sâu · ngoài sách</span><span class="kind">mô phỏng · cơ chế do Claude giải thích, không phải lập luận của tác giả</span></div>
+  <p class="why">Vì sao đào sâu: tác giả nói luật giữ rủi ro cố định chịu sai mức rủi ro, nhưng không nói vì sao. Nếu bạn dùng vol targeting, bạn cần biết nó hỏng ở đâu.</p>
+  <p>Một cơ chế giải thích được chuyện này: volatility không quan sát trực tiếp được, mà phải <i>ước tính</i> từ dữ liệu quá khứ. Nên ước tính luôn đi sau thực tế.</p>
+  <ul>
+    <li>Khi khủng hoảng bắt đầu, ước tính vẫn còn thấp. Leverage vẫn cao, đúng lúc rủi ro thật tăng vọt: <b>quá nhiều rủi ro</b>.</li>
+    <li>Khi thị trường đã yên trở lại, ước tính vẫn còn cao. Leverage bị giữ thấp: <b>quá ít rủi ro</b>.</li>
+  </ul>
+  <div class="math mathblock" data-fallback="σ̂²(t) = λ·σ̂²(t−1) + (1−λ)·r²(t−1);  leverage(t) = σ_target / σ̂(t)">\[\hat\sigma_t^2 = \lambda\,\hat\sigma_{t-1}^2 + (1-\lambda)\,r_{t-1}^2, \qquad \text{leverage}_t = \frac{\sigma_{\text{mục tiêu}}}{\hat\sigma_t}\]</div>
+  <div class="widget" id="w3">
+    <svg viewBox="0 0 640 260" role="img" aria-label="Rủi ro thật sự của quỹ dùng vol targeting qua một đợt khủng hoảng giả lập"></svg>
+    <div class="ctrl">
+      <label for="w3l">Hệ số λ (càng cao càng chậm)</label><input id="w3l" type="range" min="0.8" max="0.99" step="0.01" value="0.94"><output id="w3lo"></output>
+    </div>
+    <div class="read">
+      <div>Rủi ro thật cao nhất / mục tiêu<b id="w3pk"></b></div>
+      <div>Số ngày sau khủng hoảng dưới 80% mục tiêu<b id="w3d"></b></div>
+    </div>
+    <p class="cap">Đường đỏ là rủi ro quỹ thật sự đang chịu; nếu luật hoàn hảo, nó nằm sát đường nét đứt. Kéo λ: nhanh thì đường đỏ giật, chậm thì hai đầu khủng hoảng lệch xa hơn.</p>
+  </div>
+</div>
+
+<div class="supp deep" id="kelly">
+  <div class="hd"><span class="tag">Đào sâu · ngoài sách</span><span class="kind">toán + mô phỏng</span></div>
+  <p class="why">Vì sao đào sâu: sizing theo edge là luật tác giả thấy đúng hơn. Hiểu sai Kelly, nhất là đặt quá tay, là cách nhanh nhất để mất vốn.</p>
+  <p>Một cược có xác suất thắng \(p\), thắng được \(b\) lần tiền cược, thua mất tiền cược (xác suất \(q = 1-p\)). Tỷ lệ vốn Kelly cho mỗi cược là:</p>
+  <div class="math mathblock" data-fallback="f* = p − q/b">\[f^* = p - \frac{q}{b}\]</div>
+  <p>Với đồng xu 60% và \(b=1\): \(f^* = 0{,}6 - 0{,}4 = 20\%\). Đây là con số 20% trong bảng kết quả ở đầu bài. <span id="p1echo"></span></p>
+  <p><b>Một chỉnh sửa với cách nói của sách.</b> Kelly không tối đa hóa lợi nhuận kỳ vọng. Muốn tối đa lợi nhuận kỳ vọng thì phải all in mỗi ván, và gần như chắc chắn phá sản. Kelly tối đa hóa <i>tốc độ tăng trưởng</i> của vốn, tức kỳ vọng của log tài sản sau mỗi ván:</p>
+  <div class="math mathblock" data-fallback="g(f) = p·ln(1+bf) + q·ln(1−f)">\[g(f) = p\ln(1+bf) + q\ln(1-f)\]</div>
+  <p>Đường \(g(f)\) không đối xứng quanh \(f^*\). Đặt bằng nửa mức Kelly vẫn giữ khoảng 3/4 tốc độ tăng trưởng. Đặt gấp đôi thì tốc độ tăng trưởng về gần 0. Mà \(p\) thật luôn phải ước tính và có sai số. Nên đặt thiếu an toàn hơn đặt dư rất nhiều.</p>
+  <div class="widget" id="w4">
+    <svg id="w4a" viewBox="0 0 640 250" role="img" aria-label="Tài sản qua 300 ván cược: trung vị và dải 10–90%"></svg>
+    <svg id="w4b" viewBox="0 0 640 150" role="img" aria-label="Tốc độ tăng trưởng g(f) theo tỷ lệ đặt cược"></svg>
+    <div class="ctrl">
+      <label for="w4f">Tỷ lệ đặt f</label><input id="w4f" type="range" min="0" max="1" step="0.01" value="0.2"><output id="w4fo"></output>
+      <label for="w4p">Xác suất thắng p</label><input id="w4p" type="range" min="0.5" max="0.75" step="0.01" value="0.6"><output id="w4po"></output>
+    </div>
+    <label class="toggle"><input type="checkbox" id="w4s"> Lợi nhuận đi thành chuỗi (streaky), p trung bình giữ nguyên</label>
+    <div class="read">
+      <div>Kelly f*<b id="w4k"></b></div>
+      <div>g(f) mỗi ván<b id="w4g"></b></div>
+      <div>Tài sản trung vị sau 300 ván<b id="w4m"></b></div>
+      <div>Số đường kết thúc dưới vốn ban đầu<b id="w4b2"></b></div>
+    </div>
+    <p class="cap">Hình trên: 400 người chơi cùng luật, đường đậm là người ở giữa, dải mờ là từ người thứ 10% đến 90% (thang log). Hình dưới: tốc độ tăng trưởng theo f, chấm là lựa chọn hiện tại.</p>
+  </div>
+  <p><b>Về chuyện streaky.</b> Bật ô streaky và giữ nguyên f. Đường trung vị gần như không đổi, nhưng dải rộng ra và nhiều người kết thúc dưới vốn ban đầu hơn hẳn. Vậy streaky không làm Kelly sai về trung bình. Nó làm con đường đi khó chịu đựng hơn. Đó là thêm một lý do để đặt dưới mức Kelly.</p>
+  <p class="ref">Nguồn: J. L. Kelly Jr., "A New Interpretation of Information Rate", Bell System Technical Journal (1956); E. O. Thorp, "The Kelly Criterion in Blackjack, Sports Betting, and the Stock Market" (2006).</p>
+</div>
+
+<div class="supp apply" id="s8">
+  <div class="hd"><span class="tag">Áp dụng khi build system · ngoài sách</span><span class="kind">ý kiến thực hành</span></div>
+  <p class="why">Vì sao: chọn luật leverage là một quyết định kiến trúc của cả hệ thống, không phải một tham số.</p>
+  <ul>
+    <li><b>Nếu buộc phải giữ rủi ro ổn định</b> (nhà đầu tư yêu cầu), hãy vá các chỗ yếu đã thấy ở trên: ước tính volatility nhanh hơn, giới hạn tốc độ thay đổi leverage mỗi ngày, và thêm một lớp stress test không phụ thuộc vào volatility gần đây.</li>
+    <li><b>Nếu sizing theo độ mạnh tín hiệu (luật 3)</b>, alpha model phải cho ra xác suất hoặc edge đã được hiệu chỉnh (calibrated). Một tín hiệu chỉ biết xếp hạng mã nào tốt hơn thì chưa đủ để tính Kelly.</li>
+    <li><b>Dùng một phần Kelly</b>, thường từ 1/4 đến 1/2, vì edge ước tính từ backtest hầu như luôn cao hơn edge thật.</li>
+    <li><b>Ghép với §4.1.1:</b> leverage chạy theo edge, nhưng luôn có một trần cứng cho leverage tổng.</li>
+  </ul>
+</div>
+</section>
+<!-- ============ NOTES ============ -->
+<section id="notes">
+<h2>Ghi chú tham khảo</h2>
+<div class="notes">
+  <p><b>Vị trí trong sách</b> (file <code>itbb.txt</code>): mở đầu chương, dòng 3757–3849; §4.1, dòng 3850–3871; §4.1.1, 3872–3911; §4.1.2, 3913–3938; §4.1.3, 3940–3990; footnote 1–2, dòng 4340–4358.</p>
+  <p><b>Hình và mô phỏng.</b> Sách không đưa ra công thức cho hàm phạt. Hình dạng tuyến tính + bậc hai trong widget 1 là một lựa chọn minh họa. Widget 2–4 dùng dữ liệu mô phỏng với seed cố định. Kịch bản khủng hoảng ở widget 3 (volatility 1% → 3% trong 40 ngày) là giả định.</p>
+  <p><b>Chỗ người viết sửa lại sách.</b> Footnote 2 nói Kelly "tối đa hóa mức tăng kỳ vọng". Chính xác hơn là tối đa hóa kỳ vọng của log tài sản (tốc độ tăng trưởng). Chỗ này được ghi rõ trong khối Đào sâu về Kelly.</p>
+  <p><b>Một căng thẳng nhỏ trong sách.</b> §4.1.3 nói nên giới hạn thứ alpha không dự báo, trong khi giới hạn 3% ở §4.1.1 lại đặt lên chính vị thế alpha đang dự báo. Bài viết xử lý bằng một câu trong body: đó là quy tắc chung, không phải lý do duy nhất.</p>
+</div>
+</section>
+
+<section id="coverage">
+<h2>Độ phủ</h2>
+<div class="notes">
+  <p><b>Ý trong sách được đưa vào bài:</b> định nghĩa rủi ro (mở đầu chương); ba lựa chọn chấp nhận / giới hạn / loại bỏ; không có chắc thắng, all in dẫn đến phá sản; ba trục khác biệt; hard limit 3%, 3,00% so với 3,01%, penalty, 3,01% so với 6%, luật cho ngoại lệ; mức giới hạn từ lý thuyết (5% → 3%) hoặc dữ liệu (machine learning), đều là tham số; volatility; footnote về độ bất định; dispersion và cách đọc ngược; correlation/covariance; credit spread, CDS, implied vol; bốn đối tượng giới hạn, ±5% net; giới hạn thứ không dự báo; ba luật leverage; VaR và một độ lệch chuẩn mỗi ngày; ba lý do tác giả phản đối; Chương 10; luật theo xác suất thắng; Kelly 1956, Thorp, giả định độc lập, streaky, half Kelly.</p>
+  <p><b>Lược bỏ</b> (không ảnh hưởng thiết kế hệ thống): danh sách thất bại lịch sử ở mở đầu chương (LTCM, Amaranth, tháng 8/2007…), dùng risk model để giải thích lãi lỗ và để tính residual trong alpha model (thuộc phần mở đầu chương, ngoài phạm vi §4.1), trang web và sách của Poundstone.</p>
+</div>
+</section>
+
+</main>
+
+<script>
+// ---------- tiện ích ----------
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function rng(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+function normal(r){let u=0,v=0;while(u===0)u=r();while(v===0)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const fmt=(x,d=2)=>x.toFixed(d).replace('.',',');
+function frame(svg,o){svg.innerHTML='';const W=+svg.viewBox.baseVal.width,H=+svg.viewBox.baseVal.height;
+  const L=o.padL||48,R=W-(o.padR||14),T=o.padT||14,B=H-(o.padB||30);
+  const x=v=>L+(v-o.x0)/(o.x1-o.x0)*(R-L), y=v=>B-(v-o.y0)/(o.y1-o.y0)*(B-T);
+  el('line',{x1:L,y1:B,x2:R,y2:B,stroke:css('--line')},svg);el('line',{x1:L,y1:T,x2:L,y2:B,stroke:css('--line')},svg);
+  (o.xt||[]).forEach(t=>{const tx=el('text',{x:x(t[0]),y:B+16,'text-anchor':'middle'},svg);tx.textContent=t[1]});
+  (o.yt||[]).forEach(t=>{const ty=el('text',{x:L-6,y:y(t[0])+4,'text-anchor':'end'},svg);ty.textContent=t[1]});
+  if(o.xl){const t=el('text',{x:(L+R)/2,y:H-2,'text-anchor':'middle'},svg);t.textContent=o.xl}
+  if(o.yl){const t=el('text',{x:L+4,y:T+4,'text-anchor':'start'},svg);t.textContent=o.yl}
+  return {x,y,L,R,T,B}}
+function path(pts){return pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join('')}
+function label(svg,x,y,txt,color,anchor){const t=el('text',{x,y,'text-anchor':anchor||'start'},svg);t.textContent=txt;if(color)t.style.fill=color;return t}
+
+// ---------- predict ----------
+let p1choice=null;
+function predict(id,onPick){const box=document.getElementById(id),fb=box.querySelector('.fb');
+  box.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{box.querySelectorAll('button').forEach(x=>x.classList.remove('chosen'));b.classList.add('chosen');fb.textContent=onPick(b.dataset.v)}))}
+predict('p1',v=>{p1choice=v;const e=document.getElementById('p1echo');e.textContent='Bạn đã chọn '+v+'%.'+(v==='20'?' Chính xác.':' Thử đặt f = '+v+'% trong lab bên dưới để xem điều gì xảy ra.');return 'Đã ghi nhận. Đọc tiếp, kết quả nằm ngay bên dưới.'});
+predict('p2',()=> 'Đã ghi nhận. Đọc tiếp để kiểm tra.');
+predict('p3',()=> 'Đã ghi nhận. Đáp án nằm sau phần giải thích luật 2.');
+
+// ---------- W1: hard limit vs penalty ----------
+(function(){const svg=document.querySelector('#w1 svg'),A=document.getElementById('w1a'),L1=document.getElementById('w1l1'),L2=document.getElementById('w1l2');
+  const Lim=3,c=1;
+  const pen=(a,l1,l2)=> a<=c*Lim? a/c : (a<=c*Lim+l1? Lim : Lim+(a-c*Lim-l1)/(c+2*l2));
+  function draw(){const a=+A.value,l1=+L1.value,l2=+L2.value;
+    document.getElementById('w1ao').textContent=fmt(a,1);document.getElementById('w1l1o').textContent=fmt(l1,1);document.getElementById('w1l2o').textContent=fmt(l2,2);
+    const f=frame(svg,{x0:0,x1:10,y0:0,y1:8,xt:[[0,'0'],[2,'2'],[4,'4'],[6,'6'],[8,'8'],[10,'10']],yt:[[0,'0%'],[3,'3%'],[6,'6%'],[8,'8%']],xl:'Độ mạnh tín hiệu α (lợi nhuận kỳ vọng, đơn vị tùy ý)',yl:'Size vị thế'});
+    el('line',{x1:f.L,x2:f.R,y1:f.y(3),y2:f.y(3),stroke:css('--grey'),'stroke-dasharray':'4 4'},svg);
+    const hard=[],pp=[];for(let i=0;i<=200;i++){const v=i/20;hard.push([f.x(v),f.y(Math.min(v/c,Lim))]);pp.push([f.x(v),f.y(Math.min(pen(v,l1,l2),8))])}
+    el('path',{d:path(hard),fill:'none',stroke:css('--grey'),'stroke-width':2.5},svg);
+    el('path',{d:path(pp),fill:'none',stroke:css('--accent'),'stroke-width':2.5},svg);
+    el('line',{x1:f.x(a),x2:f.x(a),y1:f.T,y2:f.B,stroke:css('--muted'),'stroke-width':1,'stroke-dasharray':'2 3'},svg);
+    el('circle',{cx:f.x(a),cy:f.y(Math.min(a,Lim)),r:5,fill:css('--grey')},svg);
+    el('circle',{cx:f.x(a),cy:f.y(Math.min(pen(a,l1,l2),8)),r:5,fill:css('--accent')},svg);
+    label(svg,f.x(9.9),f.y(3)+16,'Hard limit','' ,'end').style.fill=css('--grey');
+    label(svg,f.x(9.9),f.y(Math.min(pen(9.9,l1,l2),8))-8,'Penalty','','end').style.fill=css('--accent');
+    document.getElementById('w1h').textContent=fmt(Math.min(a,Lim))+'%';
+    document.getElementById('w1p').textContent=fmt(pen(a,l1,l2))+'%';
+    document.getElementById('w1n1').textContent='α ≈ '+fmt(c*Lim+l1+0.01*(c+2*l2));
+    document.getElementById('w1n2').textContent='α ≈ '+fmt(c*Lim+l1+3*(c+2*l2));
+  }
+  [A,L1,L2].forEach(i=>i.addEventListener('input',draw));draw();window.addEventListener('themechange',draw)})();
+
+// ---------- W2: dispersion ----------
+(function(){const svg=document.querySelector('#w2 svg'),R=document.getElementById('w2r');const N=12,s=2;let seed=11,fct,eps;
+  function gen(){const r=rng(seed);fct=normal(r);eps=Array.from({length:N},()=>normal(r))}
+  function draw(){const rho=+R.value;document.getElementById('w2ro').textContent=fmt(rho);
+    const ret=eps.map(e=>s*(Math.sqrt(rho)*fct+Math.sqrt(1-rho)*e));
+    const m=ret.reduce((a,b)=>a+b)/N,cs=Math.sqrt(ret.reduce((a,b)=>a+(b-m)**2,0)/(N-1));
+    const f=frame(svg,{x0:-7,x1:7,y0:0,y1:N+1,padL:20,xt:[[-6,'−6%'],[-3,'−3%'],[0,'0'],[3,'+3%'],[6,'+6%']],xl:'Lợi nhuận trong ngày của từng cổ phiếu'});
+    el('line',{x1:f.x(0),x2:f.x(0),y1:f.T,y2:f.B,stroke:css('--line')},svg);
+    el('rect',{x:f.x(Math.max(-7,m-cs)),y:f.T,width:Math.max(0,f.x(Math.min(7,m+cs))-f.x(Math.max(-7,m-cs))),height:f.B-f.T,fill:css('--deep'),opacity:.12},svg);
+    ret.forEach((v,i)=>el('circle',{cx:f.x(Math.max(-6.9,Math.min(6.9,v))),cy:f.y(i+1),r:6,fill:v>=0?css('--ok'):css('--risk')},svg));
+    label(svg,f.L+4,f.T+12,'vùng tím: ± 1 độ lệch chuẩn ngang',css('--deep'));
+    document.getElementById('w2cs').textContent=fmt(cs)+'%';
+    document.getElementById('w2n').textContent=fmt(N/(1+(N-1)*rho),1);
+    document.getElementById('w2p').textContent=fmt(s*Math.sqrt(rho+(1-rho)/N))+'%/ngày';
+  }
+  gen();R.addEventListener('input',draw);document.getElementById('w2d').addEventListener('click',()=>{seed++;gen();draw()});draw()})();
+
+// ---------- W3: vol targeting lag ----------
+(function(){const svg=document.querySelector('#w3 svg'),Lm=document.getElementById('w3l');const T=260,target=1;
+  const r=rng(5),z=Array.from({length:T},()=>normal(r));const st=t=>(t>=100&&t<140)?3:1;
+  function draw(){const lam=+Lm.value;document.getElementById('w3lo').textContent=fmt(lam);
+    let s2=1;const est=[],risk=[];let peak=0,days=0;
+    for(let t=0;t<T;t++){const sh=Math.sqrt(s2),lev=Math.min(target/sh,3);est.push(sh);const rk=lev*st(t);risk.push(rk);
+      if(t>=100&&t<140)peak=Math.max(peak,rk);if(t>=140&&rk<0.8*target)days++;const rt=st(t)*z[t];s2=lam*s2+(1-lam)*rt*rt}
+    const f=frame(svg,{x0:0,x1:T,y0:0,y1:3.6,xt:[[0,'0'],[100,'100'],[140,'140'],[260,'260']],yt:[[0,'0'],[1,'1%'],[2,'2%'],[3,'3%']],xl:'Ngày (khủng hoảng giả lập từ ngày 100 đến 140)',yl:'Volatility / rủi ro mỗi ngày'});
+    el('rect',{x:f.x(100),y:f.T,width:f.x(140)-f.x(100),height:f.B-f.T,fill:css('--risk'),opacity:.07},svg);
+    el('line',{x1:f.L,x2:f.R,y1:f.y(target),y2:f.y(target),stroke:css('--fg'),'stroke-dasharray':'5 4','stroke-width':1},svg);
+    const tv=[];for(let t=0;t<T;t++)tv.push([f.x(t),f.y(st(t))]);
+    el('path',{d:path(tv),fill:'none',stroke:css('--grey'),'stroke-width':1.5},svg);
+    el('path',{d:path(est.map((v,t)=>[f.x(t),f.y(v)])),fill:'none',stroke:css('--accent'),'stroke-width':1.8},svg);
+    el('path',{d:path(risk.map((v,t)=>[f.x(t),f.y(Math.min(v,3.55))])),fill:'none',stroke:css('--risk'),'stroke-width':2.2},svg);
+    label(svg,f.x(185),f.y(3.4),'volatility thật',css('--grey'));
+    label(svg,f.x(185),f.y(3.1),'volatility ước tính',css('--accent'));
+    label(svg,f.x(185),f.y(2.8),'rủi ro quỹ thật sự chịu',css('--risk'));
+    label(svg,f.x(4),f.y(target)+16,'mục tiêu',css('--fg'));
+    document.getElementById('w3pk').textContent=fmt(peak/target,1)+'×';
+    document.getElementById('w3d').textContent=days+' ngày';
+  }
+  Lm.addEventListener('input',draw);draw()})();
+
+// ---------- W4: Kelly lab ----------
+(function(){const A=document.getElementById('w4a'),Bv=document.getElementById('w4b'),F=document.getElementById('w4f'),P=document.getElementById('w4p'),S=document.getElementById('w4s');
+  const NP=400,T=300,b=1,k=0.3;
+  const g=(p,f)=>p*Math.log(1+b*f)+(1-p)*Math.log(Math.max(1-f,1e-12));
+  function draw(){const f=+F.value,p=+P.value,streak=S.checked;
+    document.getElementById('w4fo').textContent=Math.round(f*100)+'%';document.getElementById('w4po').textContent=Math.round(p*100)+'%';
+    const r=rng(5),paths=[];let below=0;
+    for(let i=0;i<NP;i++){let w=0,prev=r()<p;const arr=[0];
+      for(let t=0;t<T;t++){let win;if(t===0)win=prev;else if(streak){const pw=prev?p+k*(1-p):p-k*p;win=r()<pw}else win=r()<p;prev=win;
+        w+=win?Math.log(1+b*f):Math.log(Math.max(1-f,1e-12));w=Math.max(w,-14);arr.push(w)}
+      if(w<0)below++;paths.push(arr)}
+    const q=(t,qq)=>{const col=paths.map(a=>a[t]).sort((x,y)=>x-y);return col[Math.floor(qq*(NP-1))]};
+    const LN10=Math.log(10);
+    const fa=frame(A,{x0:0,x1:T,y0:-3,y1:6,xt:[[0,'0'],[100,'100'],[200,'200'],[300,'300']],xl:'Số ván',yt:[[-3,'0,001×'],[0,'1×'],[3,'1.000×'],[6,'10⁶×']],padL:58,yl:'Tài sản (thang log)'});
+    el('line',{x1:fa.L,x2:fa.R,y1:fa.y(0),y2:fa.y(0),stroke:css('--grey'),'stroke-dasharray':'3 4'},A);
+    const lo=[],hi=[],md=[];for(let t=0;t<=T;t+=3){const yl=v=>Math.max(-3,Math.min(6,v/LN10));lo.push([fa.x(t),fa.y(yl(q(t,.1)))]);hi.push([fa.x(t),fa.y(yl(q(t,.9)))]);md.push([fa.x(t),fa.y(yl(q(t,.5)))])}
+    el('path',{d:path(hi)+path(lo.slice().reverse()).replace('M','L')+'Z',fill:css('--deep'),opacity:.18},A);
+    el('path',{d:path(md),fill:'none',stroke:css('--deep'),'stroke-width':2.5},A);
+    // g(f)
+    const ks=p-(1-p)/b;
+    const fb=frame(Bv,{x0:0,x1:1,y0:-0.08,y1:0.12,xt:[[0,'0'],[0.2,'20%'],[0.4,'40%'],[0.6,'60%'],[0.8,'80%'],[1,'100%']],yt:[[0,'0'],[0.1,'0,1']],padL:58,padB:24,yl:'g(f)'});
+    el('line',{x1:fb.L,x2:fb.R,y1:fb.y(0),y2:fb.y(0),stroke:css('--grey'),'stroke-dasharray':'3 4'},Bv);
+    const gc=[];for(let i=0;i<=199;i++){const ff=i/200;gc.push([fb.x(ff),fb.y(Math.max(-0.08,g(p,ff)))])}
+    el('path',{d:path(gc),fill:'none',stroke:css('--muted'),'stroke-width':2},Bv);
+    if(ks>0){el('line',{x1:fb.x(ks),x2:fb.x(ks),y1:fb.T,y2:fb.B,stroke:css('--ok'),'stroke-dasharray':'3 3'},Bv);label(Bv,fb.x(ks)+4,fb.T+10,'f*',css('--ok'));
+      el('line',{x1:fb.x(ks/2),x2:fb.x(ks/2),y1:fb.T,y2:fb.B,stroke:css('--ok'),'stroke-dasharray':'1 3'},Bv);label(Bv,fb.x(ks/2)+4,fb.T+22,'½ f*',css('--ok'))}
+    el('circle',{cx:fb.x(f),cy:fb.y(Math.max(-0.08,f>=1?-1:g(p,f))),r:5,fill:css('--deep')},Bv);
+    const med=q(T,.5)/LN10;
+    document.getElementById('w4k').textContent=Math.round(ks*100)+'%';
+    document.getElementById('w4g').textContent=f>=1?'−∞ (thua 1 ván là hết)':g(p,f).toFixed(4).replace('.',',');
+    document.getElementById('w4m').textContent=med>=6?'> 10⁶×':(med<-3?'≈ 0':fmt(Math.pow(10,med),med<1?2:0)+'×');
+    document.getElementById('w4b2').textContent=Math.round(below/NP*100)+'%';
+  }
+  [F,P,S].forEach(i=>i.addEventListener('input',draw));draw()})();
+
+
+// ---------- Bản đồ §4.1 ----------
+function box(svg,x,y,w,h,lines,opt){opt=opt||{};const g=el('g',{},svg);
+  el('rect',{x,y,width:w,height:h,rx:6,fill:opt.fill||css('--card'),stroke:opt.stroke||css('--line'),'stroke-width':opt.sw||1},g);
+  lines.forEach((t,i)=>{const tx=el('text',{x:x+w/2,y:y+h/2+(i-(lines.length-1)/2)*14+4,'text-anchor':'middle'},g);tx.textContent=t;tx.style.fill=i===0&&opt.bold?css('--fg'):css('--muted');if(i===0&&opt.bold)tx.style.fontWeight='600'});return g}
+function arrow(svg,x1,y1,x2,y2,color,dash){const a=el('line',{x1,y1,x2,y2,stroke:color,'stroke-width':1.5,'stroke-dasharray':dash||''},svg);
+  const ang=Math.atan2(y2-y1,x2-x1),L=7;el('path',{d:`M${x2},${y2}L${x2-L*Math.cos(ang-0.4)},${y2-L*Math.sin(ang-0.4)}L${x2-L*Math.cos(ang+0.4)},${y2-L*Math.sin(ang+0.4)}Z`,fill:color},svg)}
+function drawMap(){const svg=document.querySelector('#map svg');svg.innerHTML='';
+  const cols=[{x:12,h:['1 · Giới hạn bằng cách nào?','§4.1.1'],href:'#u1',items:[['Hard limit','một đường cố định, vd 3%'],['Penalty','vượt được, càng xa càng đắt']],foot:['Mức giới hạn: từ lý thuyết','hoặc từ dữ liệu']},
+              {x:224,h:['2 · Đo rủi ro bằng gì?','§4.1.2'],href:'#u2',items:[['Volatility','một mã, dọc theo thời gian'],['Dispersion','nhiều mã, cùng một lúc']],foot:['Ít dùng hơn: credit spread,','CDS, implied volatility']},
+              {x:436,h:['3 · Giới hạn cái gì?','§4.1.3'],href:'#u3',items:[['Vị thế · nhóm · loại rủi ro','vd ±5% net exposure'],['Leverage','ba luật điều chỉnh']],foot:['Quy tắc: giới hạn thứ','alpha model không dự báo']}];
+  const W=192;
+  cols.forEach(c=>{const a=el('a',{href:c.href},svg);box(a,c.x,8,W,44,c.h,{bold:1,stroke:css('--accent'),sw:1.5});
+    c.items.forEach((it,i)=>box(svg,c.x,72+i*64,W,52,it,{bold:1}));
+    box(svg,c.x,212,W,40,c.foot,{fill:css('--bg')});
+    arrow(svg,c.x+W/2,52,c.x+W/2,70,css('--line'))});
+  // volatility/dispersion -> leverage rule 2
+  arrow(svg,224+W,162,436,162,css('--accent'),'5 4');
+  const t1=el('text',{x:320,y:282,'text-anchor':'middle'},svg);t1.textContent='Mũi tên xanh: luật 2 của leverage dùng chính hai thước đo của cột giữa';t1.style.fill=css('--accent');
+  el('path',{d:`M${12+W/2},252 L${12+W/2},264 L${436+W/2},264 L${436+W/2},252`,fill:'none',stroke:css('--risk'),'stroke-dasharray':'3 4','stroke-width':1.3},svg);
+  const t2=el('text',{x:320,y:298,'text-anchor':'middle'},svg);t2.textContent='Đường đỏ: căng thẳng nhỏ, giới hạn 3% lại đặt lên chính vị thế alpha đang dự báo';t2.style.fill=css('--risk');
+}
+drawMap();
+
+// ---------- Ba luật leverage ----------
+function drawLev(){const svg=document.querySelector('#lev svg');svg.innerHTML='';
+  const P=[{t:'1 · Theo cơ hội',x:'số cơ hội tốt',f:v=>0.3+0.6*v,ev:['tác giả không bình luận']},
+           {t:'2 · Giữ rủi ro cố định (VaR)',x:'rủi ro đo được',f:v=>Math.min(0.8,0.15/(v+0.12)),ev:['phổ biến nhất,','tác giả cho là sai từ mục đích'],c:'--risk'},
+           {t:'3 · Theo xác suất thắng',x:'độ mạnh, độ chắc của dự báo',f:v=>0.15+0.75*Math.sqrt(v),ev:['đúng lý thuyết hơn,','nhưng khó làm'],c:'--ok'}];
+  P.forEach((p,i)=>{const x0=14+i*212,w=190,top=26,h=110;
+    const tt=el('text',{x:x0,y:14},svg);tt.textContent=p.t;tt.style.fill=css('--fg');tt.style.fontWeight='600';
+    el('line',{x1:x0,y1:top+h,x2:x0+w,y2:top+h,stroke:css('--line')},svg);el('line',{x1:x0,y1:top,x2:x0,y2:top+h,stroke:css('--line')},svg);
+    const pts=[];for(let k=0;k<=40;k++){const v=k/40;pts.push([x0+v*w,top+h-p.f(v)*h])}
+    el('path',{d:path(pts),fill:'none',stroke:css(p.c||'--accent'),'stroke-width':2.5},svg);
+    const xl=el('text',{x:x0+w,y:top+h+14,'text-anchor':'end'},svg);xl.textContent=p.x+' →';
+    const yl=el('text',{x:x0+4,y:top+10},svg);yl.textContent='leverage';
+    p.ev.forEach((e,j)=>{const t=el('text',{x:x0,y:top+h+36+j*14},svg);t.textContent=e;t.style.fill=css(p.c||'--muted')})});
+}
+drawLev();
+// ---------- KaTeX (with offline fallback) ----------
+window.addEventListener('load',()=>{if(!window.katex){document.querySelectorAll('[data-fallback]').forEach(el=>{el.textContent=el.getAttribute('data-fallback')});return}if(window.renderMathInElement)renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]})});
+</script>
+</body>
+</html>

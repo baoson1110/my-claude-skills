@@ -27,8 +27,11 @@ validates these paths at load time.
   and a placeholder `SCOPE_LINES = (0, 0)` that makes it exit 2 until filled in.
   Note that its "audit theater" guard (exit 2 when the check count is zero) is
   only reachable if `L3_STRUCTURE` is also emptied — the default structural
-  anchors keep the count at 6, so an uncustomized-but-scoped run reports L3
-  failures rather than refusing to run.
+  anchors (7 in v6) keep the count above zero, so an uncustomized-but-scoped
+  run reports L3 failures rather than refusing to run.
+- `interactive-learning-artifact` and `chapter-summary` reference their own
+  scripts by absolute install path (`~/.claude/skills/<dir>/…`). Renaming a
+  skill directory means updating that path and the frontmatter `name` too.
 
 ## Verifying the audit scripts
 
@@ -61,10 +64,15 @@ the archive root). Bundles are gitignored — regenerate rather than commit:
 cd <skill-dir> && zip -r ../<skill-dir>.skill . && cd ..
 ```
 
-## Known portability gap
+## Known portability gaps
 
-`interactive-learning-artifact/SKILL.md` was written for the claude.ai runtime.
-Stages 0, 3, and 5 reference `present_files`, an outputs directory, and the
-`frontend-design` and pdf-reading skills — none of which exist in Claude Code.
-The skill is otherwise runtime-neutral. Don't "fix" these unprompted; they are
-the author's content and the intended target may be claude.ai.
+- `interactive-learning-artifact` (v6) targets Claude Code and a local tools
+  venv at `~/.local/share/ila-tools/`. `references/build.md` still tells the
+  agent to read the `frontend-design` skill (a plugin in Claude Code).
+- `book-flashcards` and `english-vocab` were written for claude.ai Cowork
+  (`device_bash`, `device_*_files`, `SendUserMessage`, a folder mounted under
+  `$HOME/mnt/`). `english-vocab` also depends on CSVs and a `build_apkg.py`
+  that live in the user's "English Vocab" folder, not in this repo.
+
+Don't "fix" these unprompted; they are the author's content and each skill's
+intended runtime is deliberate.

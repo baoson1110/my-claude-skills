@@ -14,6 +14,14 @@ then checks every inline <svg> for three defect classes:
   V1 text-text collision : two labels' estimated bounding boxes overlap
   V2 edge-label collision: a <line> segment crosses a label's box
   V3 overflow            : a label's box falls outside the svg viewBox
+  V4 html-in-svg-text    : <b>/<i>/<sub>/<sup>/<span>... inside an SVG <text>
+                           (invalid; the HTML parser breaks out of the svg)
+  V5 math                : LaTeX delimiters present but no KaTeX/MathJax
+                           script, or unbalanced \( \) / \[ \]
+  V6 offline fallback    : a display formula not wrapped in an element carrying
+                           data-fallback, or a page with formulas and no code
+                           that reads data-fallback (raw LaTeX when the CDN is
+                           unreachable)
 
 Approximations (documented, deliberate):
   - glyph width estimated as 0.60 x font-size per character (monospace-ish
@@ -41,6 +49,51 @@ catch {
 
 const file = process.argv[2] || "artifact.html";
 const html = fs.readFileSync(file, "utf8");
+let rawFails = 0;
+
+// V4 on the raw source: HTML tags inside <text> inside <svg>. After parsing,
+// these have already broken out of the svg, so they must be caught pre-parse.
+for (const svgm of html.matchAll(/<svg\b[\s\S]*?<\/svg>/gi)) {
+  for (const tm of svgm[0].matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/gi)) {
+    const bad = tm[1].match(/<\/?(b|i|u|em|strong|sub|sup|span|br|small|code)\b/i);
+    if (bad) { rawFails++; console.log(`FAIL V4 html tag <${bad[1]}> inside svg <text>: "${tm[1].replace(/<[^>]+>/g, "").slice(0, 50)}"`); }
+  }
+}
+// (JS-generated SVG text is checked on the DOM side in run(): V4.)
+
+// V5: math delimiters vs renderer.
+const stripped = html.replace(/<script[\s\S]*?<\/script>/gi, "");
+const nInl = (stripped.match(/\\\(/g) || []).length, nInlC = (stripped.match(/\\\)/g) || []).length;
+const nDsp = (stripped.match(/\\\[/g) || []).length, nDspC = (stripped.match(/\\\]/g) || []).length;
+const hasMath = nInl + nDsp > 0;
+const hasRenderer = /katex|mathjax/i.test(html);
+if (hasMath && !hasRenderer) { rawFails++; console.log(`FAIL V5 ${nInl + nDsp} LaTeX delimiter(s) but no KaTeX/MathJax script tag`); }
+if (nInl !== nInlC) { rawFails++; console.log(`FAIL V5 unbalanced inline delimiters: ${nInl} \\( vs ${nInlC} \\)`); }
+if (nDsp !== nDspC) { rawFails++; console.log(`FAIL V5 unbalanced display delimiters: ${nDsp} \\[ vs ${nDspC} \\]`); }
+if (hasMath) console.log(`V5 math: ${nInl} inline, ${nDsp} display formula(s); renderer ${hasRenderer ? "present" : "MISSING"}`);
+
+// V6: offline fallback for every display formula. A declared renderer is not a
+// rendered formula -- when the CDN is unreachable the page shows raw backslashes
+// unless each formula carries readable plain text to swap in.
+if (hasMath) {
+  let wrapped = 0; const bare = [];
+  let idx = -1;
+  while ((idx = stripped.indexOf("\\[", idx + 1)) !== -1) {
+    const before = stripped.slice(0, idx);
+    const open = before.lastIndexOf("<");
+    const tag = open === -1 ? "" : before.slice(open, before.indexOf(">", open) + 1 || undefined);
+    if (/data-fallback\s*=/.test(tag)) wrapped++;
+    else bare.push(stripped.slice(idx, idx + 55).replace(/\s+/g, " "));
+  }
+  bare.forEach(t => { rawFails++; console.log(`FAIL V6 display formula without data-fallback: "${t}"`); });
+  if (nDsp > 0 && !/data-fallback/.test(html)) {
+    rawFails++;
+    console.log("FAIL V6 formulas present but nothing in the page reads data-fallback (no offline swap)");
+  } else if (nDsp > 0) {
+    console.log(`V6 offline fallback: ${wrapped}/${wrapped + bare.length} display formula(s) wrapped, swap code present`);
+  }
+}
+
 const dom = new JSDOM(html, { runScripts: "dangerously", pretendToBeVisual: true });
 
 // Let the artifact's synchronous scripts + immediate timers finish.
@@ -153,9 +206,12 @@ function pointInBox(p, b) { const B = shrink(b, PAD); return p[0] >= B.x0 && p[0
 function run(dom) {
   const d = dom.window.document;
   const svgs = [...d.querySelectorAll("svg")];
-  if (!svgs.length) { console.log("No inline SVGs found -- nothing to audit visually."); return 0; }
-
-  let fails = 0, checked = 0, skipped = 0;
+  let fails = rawFails, checked = 0, skipped = 0;
+  if (!svgs.length) {
+    console.log("No inline SVGs found -- nothing to audit geometrically. (A mechanism chapter with no diagrams needs a justification in the summary.)");
+    if (fails) { console.log(`VISUAL AUDIT: ${fails} failure(s)`); return 1; }
+    console.log("VISUAL AUDIT CLEAN"); return 0;
+  }
 
   svgs.forEach((svg, si) => {
     const id = svg.id ? `#${svg.id}` : `svg[${si}]`;
@@ -169,6 +225,15 @@ function run(dom) {
       if (b) boxes.push(b);
     });
     checked += boxes.length;
+
+    // V4 (DOM side, for JS-generated SVG): a <text> with a non-SVG child element
+    svg.querySelectorAll("text").forEach(t => {
+      [...t.children].forEach(c => {
+        if (c.namespaceURI !== "http://www.w3.org/2000/svg") {
+          fails++; console.log(`FAIL V4 ${id} html <${c.tagName.toLowerCase()}> inside svg <text>: "${(t.textContent || "").trim().slice(0, 50)}"`);
+        }
+      });
+    });
 
     // V3 overflow
     if (vb) {
